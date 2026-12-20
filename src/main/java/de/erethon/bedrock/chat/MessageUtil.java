@@ -14,6 +14,7 @@ import org.bukkit.plugin.Plugin;
 import java.time.Duration;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -125,7 +126,7 @@ public class MessageUtil {
      * @param message the message String
      */
     public static void broadcastCenteredMessage(Component message) {
-        broadcastCenteredMessage(serialize(message));
+        Bukkit.getOnlinePlayers().forEach(p -> sendCenteredMessage(p, message));
     }
 
     /**
@@ -147,7 +148,11 @@ public class MessageUtil {
      * @param message the message String
      */
     public static void broadcastCenteredMessageIf(Component message, Predicate<Player> filter) {
-        broadcastCenteredMessageIf(serialize(message), filter);
+        Bukkit.getOnlinePlayers().forEach(p -> {
+            if (filter.test(p)) {
+                sendCenteredMessage(p, message);
+            }
+        });
     }
 
     /**
@@ -355,12 +360,16 @@ public class MessageUtil {
 
     /**
      * Sends a perfectly centered Component message to a specific player (or another CommandSender).
+     * <p>
+     * Translatable components are rendered in the locale of the receiver first, so the width of the
+     * translated text is measured instead of the translation key.
      *
      * @param sender  the sender
      * @param message the message component
      */
     public static void sendCenteredMessage(CommandSender sender, Component message) {
-        sendCenteredMessage(sender, serialize(message));
+        Locale locale = sender instanceof Player player ? player.locale() : Locale.US;
+        sendMessage(sender, DefaultFontInfo.center(message, locale));
     }
 
     /**

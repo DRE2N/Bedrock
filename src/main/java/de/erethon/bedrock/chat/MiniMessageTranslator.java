@@ -43,20 +43,19 @@ public abstract class MiniMessageTranslator implements Translator {
             resultingComponent = mm.deserialize(miniMessageString);
         } else {
             resultingComponent = mm.deserialize(miniMessageString, new ArgumentTag(component.arguments(), this, locale));
-        } if (component.children().isEmpty()) {
-            return resultingComponent;
-        } else {
-            List<Component> children = new ArrayList<>();
-            for (Component child : component.children()) {
-                if (child instanceof TranslatableComponent) {
-                    final Component translatedChild = translate((TranslatableComponent) child, locale);
-                    if (translatedChild != null) {
-                        children.add(translatedChild);
-                    }
-                }
-            }
-            return resultingComponent.children(children);
         }
+        if (component.children().isEmpty()) {
+            return resultingComponent.applyFallbackStyle(component.style());
+        }
+        // Keep the translated message and append the children behind it, like a translatable component would render.
+        // Children this translator cannot translate are kept as they are, so other translators can still render them.
+        final List<Component> children = new ArrayList<>(component.children().size() + 1);
+        children.add(resultingComponent);
+        for (final Component child : component.children()) {
+            final Component translatedChild = child instanceof TranslatableComponent translatableChild ? translate(translatableChild, locale) : null;
+            children.add(translatedChild != null ? translatedChild.applyFallbackStyle(child.style()) : child);
+        }
+        return Component.text().style(component.style()).append(children).build();
     }
 
 }

@@ -6,7 +6,6 @@ import java.util.Objects;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
-import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.TranslatableComponent;
 import net.kyori.adventure.text.TranslationArgument;
 import net.kyori.adventure.text.event.HoverEvent;
@@ -46,23 +45,31 @@ public class ArgumentTag implements TagResolver {
         if (index < 0 || index >= argumentComponents.size()) {
             throw ctx.newException("Invalid argument number", arguments);
         }
-        ComponentLike componentLike = argumentComponents.get(index).asComponent();
-        if (componentLike instanceof TextComponent textComponent) {
-            if (textComponent.hoverEvent() != null && textComponent.hoverEvent().action() == HoverEvent.Action.SHOW_TEXT) {
-                TranslatableComponent hoverComponent = (TranslatableComponent) textComponent.hoverEvent().value();
-                componentLike = textComponent.hoverEvent(HoverEvent.showText(translator.translate(hoverComponent, locale)));
+        return Tag.inserting(translateArgument(argumentComponents.get(index).asComponent()));
+    }
+
+    /**
+     * Translates the argument and its hover text if this translator knows them.
+     * <p>
+     * Adventure may have rendered the argument already, so neither the argument nor its hover text has to be translatable.
+     * Anything this translator cannot translate is inserted unchanged, because returning null or throwing here
+     * makes MiniMessage print the raw {@literal <arg:i>} tag.
+     */
+    private Component translateArgument(Component component) {
+        if (component instanceof TranslatableComponent translatable) {
+            Component translated = translator.translate(translatable, locale);
+            if (translated != null) {
+                component = translated.applyFallbackStyle(translatable.style());
             }
-            if (componentLike instanceof TranslatableComponent translatableComponent) {
-                componentLike = translator.translate(translatableComponent, locale);
+        }
+        HoverEvent<?> hoverEvent = component.hoverEvent();
+        if (hoverEvent != null && hoverEvent.action() == HoverEvent.Action.SHOW_TEXT && hoverEvent.value() instanceof TranslatableComponent hoverText) {
+            Component translatedHover = translator.translate(hoverText, locale);
+            if (translatedHover != null) {
+                component = component.hoverEvent(HoverEvent.showText(translatedHover));
             }
         }
-        if (componentLike instanceof TranslatableComponent translatableComponent) {
-            componentLike = translator.translate(translatableComponent, locale); // Fix translatable arguments not being translated
-        }
-        if (componentLike == null) {
-            return null;
-        }
-        return Tag.inserting(componentLike);
+        return component;
     }
 
     @Override
