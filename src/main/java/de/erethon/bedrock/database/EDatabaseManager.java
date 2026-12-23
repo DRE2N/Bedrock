@@ -25,9 +25,9 @@ public abstract class EDatabaseManager {
 
         HikariConfig hikariConfig = new HikariConfig();
         hikariConfig.setJdbcUrl(connection.url());
-        hikariConfig.setDataSourceClassName(connection.dataSourceClassName());
-        hikariConfig.addDataSourceProperty("user", connection.user());
-        hikariConfig.addDataSourceProperty("password", connection.password());
+        // No data source class: Hikari would ignore the URL and connect to localhost
+        hikariConfig.setUsername(connection.user());
+        hikariConfig.setPassword(connection.password());
 
         hikariConfig.setMaximumPoolSize(connection.maximumPoolSize());
         hikariConfig.setMinimumIdle(connection.minimumIdle());

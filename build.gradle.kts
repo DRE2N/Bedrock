@@ -46,7 +46,7 @@ dependencies {
 }
 
 group = "de.erethon"
-version = "1.5.19"
+version = "1.5.20"
 description = "Bedrock"
 java.sourceCompatibility = JavaVersion.VERSION_21
 
